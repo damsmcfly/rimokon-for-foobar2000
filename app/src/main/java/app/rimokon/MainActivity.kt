@@ -106,6 +106,8 @@ class MainActivity : Activity(), Player.Listener {
     private var selected = BarItem.PLAYING
     /** Where to go back to from a screen which isn't in the bar. */
     private var previous: BarItem? = null
+    /** Where the small player was tapped, and what was open there on top of the tab. */
+    private var origin: Pair<BarItem, Screen?>? = null
     private var started = false
 
     /** A full-size screen on top of the tabs: the settings, the choice of a player, or nothing. */
@@ -158,6 +160,7 @@ class MainActivity : Activity(), Player.Listener {
         settingsScreen = SettingsScreen(this)
         val saved = savedInstanceState?.getString("tab")
         selected = BarItem.values().find { it.name == saved } ?: if (Settings.resumeTab) Settings.lastTab else Settings.startTab
+        origin = BarItem.values().find { it.name == savedInstanceState?.getString("origin") }?.let { it to null }
         page = when {
             Player.server == null || savedInstanceState?.getString("page") == "servers" -> serverScreen
             savedInstanceState?.getString("page") == "settings" -> settingsScreen
@@ -171,6 +174,7 @@ class MainActivity : Activity(), Player.Listener {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("tab", selected.name)
+        outState.putString("origin", origin?.first?.name)
         outState.putInt("section", settingsScreen.section?.ordinal ?: -1)
         outState.putString("page", when (page) { serverScreen -> "servers"; settingsScreen -> "settings"; else -> null })
     }
@@ -215,6 +219,7 @@ class MainActivity : Activity(), Player.Listener {
             screen.back() -> {}
             page != null && Player.server != null -> closePage()
             page == null && visit != null -> leaveVisit()
+            page == null && selected == BarItem.PLAYING && origin != null -> leavePlaying()
             page == null && selected !in Settings.barItems -> select(previous?.takeIf { it in Settings.barItems } ?: Settings.startTab)
             page == null && selected == BarItem.SETTINGS && Settings.lastTab != BarItem.SETTINGS -> select(Settings.lastTab)
             // Back to where the app starts, before leaving it
@@ -257,6 +262,7 @@ class MainActivity : Activity(), Player.Listener {
         if (asTab && page === settingsScreen) {
             page = null
             visit = null
+            origin = null
             selected = BarItem.SETTINGS
         } else if (!asTab && page == null && selected == BarItem.SETTINGS) page = settingsScreen
         if (selected !in Settings.barItems) selected = Settings.startTab
@@ -382,6 +388,7 @@ class MainActivity : Activity(), Player.Listener {
         if (Player.server?.url != shownServer) {
             shownServer = Player.server?.url
             visit = null
+            origin = null
             (listOf(playingScreen, playlistsScreen, queueScreen) + mediaScreens.values).forEach { it.reset() }
             settingsScreen.reset()
             if (shownServer == null && page !== serverScreen) openServers()
@@ -593,8 +600,26 @@ class MainActivity : Activity(), Player.Listener {
         if (item !in Settings.barItems) previous = selected
         selected = item
         visit = null
+        origin = null
         if (item != BarItem.SETTINGS) Settings.lastTab = item
         page = null
+        showScreen()
+    }
+
+    /** From the small player. The back button leads back to where it was tapped. */
+    private fun openPlaying() {
+        // The artist or album was opened from there
+        if (selected == BarItem.PLAYING) return leaveVisit()
+        val from = selected to visit
+        select(BarItem.PLAYING)
+        origin = from
+    }
+
+    private fun leavePlaying() {
+        val (item, opened) = origin ?: return
+        // It may have been removed from the bar in the meantime
+        select(if (item in Settings.barItems) item else Settings.startTab)
+        visit = opened ?: return
         showScreen()
     }
 
@@ -743,7 +768,7 @@ class MainActivity : Activity(), Player.Listener {
             put(iconButton(R.drawable.ic_previous, R.string.previous) { Player.run { it.previous() } }, 48, 48)
             put(miniButton, 48, 48)
             put(iconButton(R.drawable.ic_next, R.string.next) { Player.run { it.next() } }, 48, 48)
-            setOnClickListener { select(BarItem.PLAYING) }
+            setOnClickListener { openPlaying() }
         }
         // The badge is too small for a finger
         miniPlayer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
