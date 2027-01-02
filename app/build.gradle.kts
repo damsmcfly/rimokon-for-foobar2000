@@ -11,7 +11,7 @@ android {
         applicationId = "app.rimokon"
         minSdk = 26
         targetSdk = 35
-        versionCode = 76
+        versionCode = 77
         versionName = "1.3"
     }
 

@@ -111,6 +111,9 @@ class MainActivity : Activity(), Player.Listener {
     private var origin: Pair<BarItem, Screen?>? = null
     private var started = false
 
+    /** The one whose view is there right now. */
+    private var shownScreen: Screen? = null
+
     /** A full-size screen on top of the tabs: the settings, the choice of a player, or nothing. */
     private var page: Screen? = null
     private var serversFromSettings = false
@@ -199,6 +202,7 @@ class MainActivity : Activity(), Player.Listener {
 
     override fun onStop() {
         started = false
+        shownScreen?.hide()
         content.removeCallbacks(markLost)
         isWaiting = false
         // For changes of the colors, and if nothing is playing
@@ -629,6 +633,8 @@ class MainActivity : Activity(), Player.Listener {
     private fun showScreen() {
         val view = screen.view
         if (content.getChildAt(0) !== view) {
+            shownScreen?.hide()
+            shownScreen = screen
             content.removeAllViews()
             content.addView(view, FrameLayout.LayoutParams(FILL, FILL))
         }

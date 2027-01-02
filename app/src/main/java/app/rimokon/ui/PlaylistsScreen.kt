@@ -123,17 +123,54 @@ class PlaylistsScreen(activity: MainActivity) : Screen(activity) {
         }
     }
 
+    /** The playlist and the visible rows when it was left, if the current track was among them. */
+    private var left: Pair<String, IntRange>? = null
+    private var leftIndex = -1
+    private var isBack = false
+
     override fun show() {
         showPlaylist()
         adapter.notifyDataSetChanged()
+        isBack = true
+        // Otherwise it isn't known yet what is playing now
+        if (Player.connection == Player.Connection.ON) followPlaying()
     }
+
+    override fun hide() {
+        isBack = false
+        val id = shownId
+        val item = Player.state?.item
+        val rows = list.firstVisiblePosition..list.lastVisiblePosition
+        left = if (id != null && item?.playlistId == id && item.index in rows && results == null && !moving) id to rows else null
+        leftIndex = item?.index ?: -1
+    }
+
+    /** Whoever left while looking at the current track finds the one which is current now. Everybody else finds their place. */
+    private fun followPlaying() {
+        val (id, rows) = left ?: return
+        left = null
+        val item = Player.state?.item ?: return
+        if (shownId != id || item.playlistId != id || item.index < 0 || results != null) return
+        // Those at the edges may be cut off or covered
+        if (item.index > rows.first + 1 && item.index < rows.last - 1) return
+        // Not if it is the same one as before
+        if (item.index == leftIndex) return
+        jumpTo = item.index
+        if (item.index / PAGE in pages) jump() else loadPage(item.index / PAGE)
+    }
+
+    /** Tapping the tab once more does the same as the button. */
+    override fun toTop() = showPlaying()
 
     /** Also called while another tab is open, so that this one is ready when it is needed. */
     override fun update(change: Player.Change) {
         when (change) {
             Player.Change.PLAYLISTS -> showPlaylist()
             Player.Change.TRACKS -> refreshSoon()
-            Player.Change.PLAYER -> adapter.notifyDataSetChanged()
+            Player.Change.PLAYER -> {
+                adapter.notifyDataSetChanged()
+                if (isBack) followPlaying()
+            }
             else -> {}
         }
     }
@@ -145,6 +182,7 @@ class PlaylistsScreen(activity: MainActivity) : Screen(activity) {
         known.clear()
         tracks = Tracks(0)
         jumpTo = null
+        left = null
         generation++
         closeSearch()
         adapter.notifyDataSetChanged()

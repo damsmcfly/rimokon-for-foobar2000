@@ -17,6 +17,9 @@ abstract class Screen(protected val activity: MainActivity) {
     /** Called when the screen becomes visible, and should bring everything up to date. */
     abstract fun show()
 
+    /** Called just before something else takes its place, or the app is left. */
+    open fun hide() {}
+
     /** Called when the app connected to another player. */
     open fun reset() {}
 
