@@ -173,7 +173,10 @@ data class Track(val index: Int, val columns: List<String>) {
     val album get() = columns.column(2)
     val length get() = columns.column(3)
 
-    fun matches(words: List<String>) = words.all { w -> columns.any { it.contains(w, ignoreCase = true) } }
+    private val folded by lazy(LazyThreadSafetyMode.NONE) { columns.map(Search::fold) }
+
+    /** [words] have to be folded, see [Search.fold]. */
+    fun matches(words: List<String>) = words.all { w -> folded.any { w in it } }
 }
 
 data class TrackPage(val offset: Int, val totalCount: Int, val tracks: List<Track>)

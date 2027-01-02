@@ -43,6 +43,7 @@
     <string name="tracks">Tracks</string>
     <string name="show_tracks">Show all tracks</string>
     <string name="nothing_here">Nothing here</string>
+    <string name="everything">All</string>
     <string name="search_library">Search all tags in the whole library.\n\nThe queries of foobar2000 work as well, such as\n%date% GREATER 2020</string>
     <string name="search_library_old">Search titles, artists and albums in the whole library.\n\nWith the latest version of Rimokon Server, all other tags work as well.</string>
     <!-- The name of a playlist -->
@@ -233,7 +234,7 @@
     <string name="show_volume_help">On the Playing screen. The volume keys of your phone always work.</string>
     <string name="visible_rows">%1$d – %2$d / %3$d</string>
     <string name="show_format">Codec and sample rate</string>
-    <string name="show_format_help">Small badges on the Playing screen and in the small player, such as FLAC and 44.1 kHz.</string>
+    <string name="show_format_help">Small badges on the Playing screen. The small player only shows the codec, and the rest if you tap it.</string>
     <string name="playlist_numbers">Numbers in playlists</string>
     <string name="playlist_numbers_help">Shows the position of each track in front of its title.</string>
     <string name="text_size">Text size</string>

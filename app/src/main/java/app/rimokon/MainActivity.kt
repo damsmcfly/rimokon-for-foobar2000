@@ -1,7 +1,9 @@
 package app.rimokon
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
@@ -10,6 +12,7 @@ import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.Menu
+import android.view.TouchDelegate
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -30,6 +33,7 @@ import app.rimokon.ui.BadgesView
 import app.rimokon.ui.BarItem
 import app.rimokon.ui.BarsDrawable
 import app.rimokon.ui.CoverView
+import app.rimokon.ui.DetailsView
 import app.rimokon.ui.FILL
 import app.rimokon.ui.FilesScreen
 import app.rimokon.ui.LibraryScreen
@@ -43,22 +47,22 @@ import app.rimokon.ui.SettingsScreen
 import app.rimokon.ui.TopFrame
 import app.rimokon.ui.WRAP
 import app.rimokon.ui.applyLook
-import app.rimokon.ui.menu
-import app.rimokon.ui.confirm
-import app.rimokon.ui.choose
 import app.rimokon.ui.ask
 import app.rimokon.ui.badge
+import app.rimokon.ui.choose
 import app.rimokon.ui.color
 import app.rimokon.ui.column
+import app.rimokon.ui.confirm
 import app.rimokon.ui.dp
 import app.rimokon.ui.icon
 import app.rimokon.ui.iconButton
 import app.rimokon.ui.isLandscape
 import app.rimokon.ui.label
 import app.rimokon.ui.marquee
+import app.rimokon.ui.menu
 import app.rimokon.ui.put
-import app.rimokon.ui.row
 import app.rimokon.ui.rounded
+import app.rimokon.ui.row
 import app.rimokon.ui.rowBackground
 import app.rimokon.ui.show
 import app.rimokon.ui.tabBackground
@@ -523,12 +527,19 @@ class MainActivity : Activity(), Player.Listener {
         miniCover.invalidateOutline()
         miniTitle.show(item.title)
         miniArtist.show(item.artist)
-        // There is only room for what matters most
-        miniFormat.show(if (Settings.showFormat) item.format.take(2) else emptyList())
+        // There is only room for the codec. The rest is behind it.
+        miniFormat.show(if (Settings.showFormat) item.format.take(1) else emptyList())
         val playing = state.playback == Playback.PLAYING
         miniButton.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
         miniButton.contentDescription = getString(if (playing) R.string.pause else R.string.play)
     }
+
+    private fun showDetails() = Player.load({ it.currentDetails() }, { details ->
+        if (details != null && !isFinishing && !isDestroyed) {
+            val view = DetailsView(this, isPlain = true).apply { show(details.copy(title = "")) }
+            AlertDialog.Builder(this).setTitle(details.title).setView(view).setPositiveButton(R.string.ok, null).show().applyLook()
+        }
+    })
 
     // --- Layout ---
 
@@ -683,7 +694,10 @@ class MainActivity : Activity(), Player.Listener {
         miniCover = CoverView(c)
         miniTitle = label(15f).marquee()
         miniArtist = label(13f, R.color.text_dim).marquee()
-        miniFormat = BadgesView(c, 10f, R.color.background)
+        miniFormat = BadgesView(c, 10f, R.color.background).apply {
+            contentDescription = getString(R.string.info)
+            setOnClickListener { showDetails() }
+        }
         miniButton = iconButton(R.drawable.ic_play, R.string.play) { Player.run { it.playPause() } }
         hint = row {
             setPadding(c.dp(MARGIN), c.dp(8), c.dp(4), c.dp(8))
@@ -730,6 +744,13 @@ class MainActivity : Activity(), Player.Listener {
             put(miniButton, 48, 48)
             put(iconButton(R.drawable.ic_next, R.string.next) { Player.run { it.next() } }, 48, 48)
             setOnClickListener { select(BarItem.PLAYING) }
+        }
+        // The badge is too small for a finger
+        miniPlayer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val area = Rect(0, 0, miniFormat.width, miniFormat.height)
+            miniPlayer.offsetDescendantRectToMyCoords(miniFormat, area)
+            area.inset(-c.dp(12), -c.dp(16))
+            miniPlayer.touchDelegate = if (miniFormat.visibility == View.VISIBLE) TouchDelegate(area, miniFormat) else null
         }
         // In landscape height is scarce, so the tabs go to the side
         val side = isLandscape

@@ -140,6 +140,18 @@ class BeefwebClient(val server: Server) {
         return tracks
     }
 
+    /** Filters [tracks], which are all of this playlist. Rimokon Server finds them by any tag, or by a query of foobar2000. */
+    fun searchPlaylist(playlist: String, tracks: List<Track>, text: String): List<Track> {
+        val words = Search.fold(text).split(' ').filter { it.isNotEmpty() }
+        val found = HashSet<Int>()
+        if (LibraryInfo.PLAYLIST_SEARCH in features()) {
+            val a = getJson("api/playlists/${path(playlist)}/search", listOf("search" to Search.query(text)))
+                .getJSONObject("playlistSearch").getJSONArray("indexes")
+            for (i in 0 until a.length()) found += a.getInt(i)
+        }
+        return tracks.filter { it.index in found || it.matches(words) }
+    }
+
     fun addPlaylist(title: String): Playlist =
         Parse.playlist(JSONObject(request("api/playlists/add", emptyList(), JSONObject().put("title", title), true)))
 

@@ -212,7 +212,7 @@ class PlaylistsScreen(activity: MainActivity) : Screen(activity) {
     private fun showEmptyText() {
         val message = when {
             error != null -> error!!
-            results != null -> activity.getString(if (all == null) R.string.loading else R.string.no_results)
+            results != null -> activity.getString(if (all == null || isSearching) R.string.loading else R.string.no_results)
             shownId == null -> ""
             pages.isEmpty() && tracks.total > 0 -> activity.getString(R.string.loading)
             else -> activity.getString(R.string.empty_playlist)
@@ -276,14 +276,43 @@ class PlaylistsScreen(activity: MainActivity) : Screen(activity) {
         }
     }
 
+    /** Changes with every search, as older ones are of no use anymore. */
+    private var searches = 0
+    private var isSearching = false
+    private val searching = Runnable { search() }
+
     private fun filter() {
-        val words = search.text.toString().split(' ').filter { it.isNotEmpty() }
-        val wasSearching = results != null
-        if (!wasSearching && words.isNotEmpty()) tracks.place = list.place
-        results = if (words.isEmpty()) null else all?.filter { it.matches(words) }.orEmpty()
+        Player.main.removeCallbacks(searching)
+        searches++
+        val isEmpty = search.text.isBlank()
+        isSearching = !isEmpty
+        val before = results
+        if (isEmpty) results = null
+        else if (before == null) {
+            tracks.place = list.place
+            results = emptyList()
+        }
         showEmptyText()
         adapter.notifyDataSetChanged()
-        if (wasSearching && results == null) list.restore(tracks.place)
+        if (isEmpty) { if (before != null) list.restore(tracks.place) }
+        else Player.main.postDelayed(searching, 250)
+    }
+
+    private fun search() {
+        val id = shownId ?: return
+        // Comes back here as soon as they are loaded
+        val tracks = all ?: return
+        val text = search.text.toString().trim()
+        val s = searches
+        Player.load({ it.searchPlaylist(id, tracks, text) }, {
+            if (s == searches) {
+                isSearching = false
+                results = it
+                error = null
+                showEmptyText()
+                adapter.notifyDataSetChanged()
+            }
+        }) { if (s == searches) { isSearching = false; error = it; showEmptyText() } }
     }
 
     // --- Actions ---

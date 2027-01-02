@@ -18,6 +18,7 @@ import app.rimokon.core.LibraryGroup
 import app.rimokon.core.LibraryInfo
 import app.rimokon.core.LibraryKind
 import app.rimokon.core.LibraryTrack
+import app.rimokon.core.Search
 import app.rimokon.core.alphabet
 import app.rimokon.core.formatTime
 import java.time.Instant
@@ -51,6 +52,18 @@ class LibraryScreen(
         var place = Place()
     }
 
+    /** The kinds of search results in the order of their tabs, and how many of them are shown together with the others. */
+    private enum class Tab(val title: Int, val kind: LibraryKind?, val count: Int) {
+        ARTISTS(R.string.artists, LibraryKind.ARTISTS, 10),
+        ALBUMS(R.string.albums, LibraryKind.ALBUMS, 30),
+        TRACKS(R.string.tracks, null, 200),
+        LABELS(R.string.labels, LibraryKind.LABELS, 10),
+        GENRES(R.string.genres, LibraryKind.GENRES, 10),
+        COMPOSERS(R.string.composers, LibraryKind.COMPOSERS, 10)
+    }
+
+    private class Part(val tab: Tab, val filter: LibraryFilter, val total: Int, val rows: List<Row>)
+
     private val title = activity.label(20f, bold = true)
     private val count = activity.label(13f, R.color.text_dim)
     private val up = activity.iconButton(R.drawable.ic_back, R.string.back) { if (!back()) leave() }
@@ -64,6 +77,10 @@ class LibraryScreen(
     private val list get() = content.list
     private val empty get() = content.empty
     private val adapter = RowAdapter()
+    private val tabs = TabsView(activity, ::choose)
+    private var parts = emptyList<Part>()
+    /** Null for everything. */
+    private var tab: Tab? = null
     private val levels = ArrayList<Level>()
     private val level get() = levels.last()
 
@@ -92,6 +109,7 @@ class LibraryScreen(
             put(add, 48, 48)
             put(addSpace, MARGIN, 1)
         }, FILL)
+        put(tabs, FILL)
     }, content, list, { levels.lastOrNull()?.search == true }, content::setTopSpace)
 
     init {
@@ -145,6 +163,8 @@ class LibraryScreen(
         generation++
         info = null
         levels.clear()
+        parts = emptyList()
+        tab = null
         adapter.notifyDataSetChanged()
     }
 
@@ -190,6 +210,7 @@ class LibraryScreen(
         title.text = l.title.ifEmpty { activity.getString(R.string.unknown) }
         breadcrumb.show(levels.map { it.title.ifEmpty { activity.getString(R.string.unknown) } })
         showIndex(l)
+        showTabs()
         adapter.notifyDataSetChanged()
         header?.reset()
         list.restore(l.place)
@@ -246,7 +267,12 @@ class LibraryScreen(
 
     private fun load() {
         val l = levels.lastOrNull() ?: return
-        if (l.isLoaded || info?.isReady != true) return
+        if (info?.isReady != true) return
+        if (l.isLoaded) {
+            // Opening one of the results has interrupted the others
+            if (l.search) parts.find { it.tab == tab }?.let { loadRest(l, it) }
+            return
+        }
         if (l.search) return search()
         if (l.recent) return loadRecent(l)
         if (l.kind == LibraryKind.LABELS && LibraryInfo.LABELS !in info?.features.orEmpty())
@@ -335,41 +361,91 @@ class LibraryScreen(
         val l = levels.lastOrNull()?.takeIf { it.search } ?: return
         if (info?.isReady != true) return
         val hasTags = LibraryInfo.SEARCH in info?.features.orEmpty()
+        val hasLabels = LibraryInfo.LABELS in info?.features.orEmpty()
         val g = ++generation
         val query = search.text.toString().trim()
         if (query.isEmpty()) {
             l.rows.clear()
+            parts = emptyList()
+            tab = null
+            showTabs()
             adapter.notifyDataSetChanged()
             if (hasTags) empty.show(activity.getString(R.string.search_library))
             else empty.show(activity.getString(R.string.search_library_old), serverButton())
             return
         }
-        val hasLabels = LibraryInfo.LABELS in info?.features.orEmpty()
-        val filter = LibraryFilter(query = query)
-        val tags = if (hasTags) LibraryFilter(search = query) else filter
+        val names = LibraryFilter(query = query)
+        val tags = if (hasTags) LibraryFilter(search = Search.query(query)) else names
         if (l.rows.isEmpty()) empty.show(activity.getString(R.string.loading))
         Player.load({ c ->
-            val rows = ArrayList<Row>()
-            fun put(header: Int, found: List<Row>) { if (found.isNotEmpty()) { rows += Row.Header(activity.getString(header)); rows += found } }
-            put(R.string.artists, c.libraryGroups(LibraryKind.ARTISTS, filter, 0, 10).items.map { Row.Group(LibraryKind.ARTISTS, it) })
-            val songs = c.libraryTracks(tags, 0, 200).items
-            var albums = c.libraryGroups(LibraryKind.ALBUMS, filter, 0, 30).items
-            // If none has this name, those of the tracks are the next best
-            if (albums.isEmpty() && songs.isNotEmpty() && hasTags) albums = c.libraryGroups(LibraryKind.ALBUMS, tags, 0, 30).items
-            put(R.string.albums, albums.map { Row.Group(LibraryKind.ALBUMS, it) })
-            if (hasLabels) put(R.string.labels, c.libraryGroups(LibraryKind.LABELS, filter, 0, 10).items.map { Row.Group(LibraryKind.LABELS, it) })
-            put(R.string.tracks, songs.map { Row.Song(it, showAlbum = true) })
-            rows
-        }, {
+            Tab.values().filter { it != Tab.LABELS || hasLabels }.map { tab ->
+                val part = find(c, tab, if (tab == Tab.TRACKS) tags else names, 0, tab.count)
+                // If no album has this name, those of the tracks are the next best
+                if (tab == Tab.ALBUMS && part.total == 0 && hasTags) find(c, tab, tags, 0, tab.count) else part
+            }.filter { it.total > 0 }
+        }, { found ->
             if (g == generation) {
-                l.rows.clear()
-                l.rows += it
+                parts = found
+                if (found.none { it.tab == tab }) tab = null
                 l.isLoaded = true
                 empty.show(activity.getString(R.string.no_results))
-                adapter.notifyDataSetChanged()
-                list.restore(Place())
+                showPart()
             }
         }) { if (g == generation) empty.show(it) }
+    }
+
+    private fun find(c: BeefwebClient, tab: Tab, filter: LibraryFilter, offset: Int, count: Int): Part {
+        if (tab.kind == null) return c.libraryTracks(filter, offset, count).let { page -> Part(tab, filter, page.totalCount, page.items.map { Row.Song(it, showAlbum = true) }) }
+        return c.libraryGroups(tab.kind, filter, offset, count).let { page -> Part(tab, filter, page.totalCount, page.items.map { Row.Group(tab.kind, it) }) }
+    }
+
+    private fun showTabs() {
+        // With only one kind of results there is nothing to choose
+        val shown = if (levels.lastOrNull()?.search == true && parts.size > 1) parts else emptyList()
+        tabs.show(
+            if (shown.isEmpty()) emptyList() else listOf(activity.getString(R.string.everything) to null) + shown.map { activity.getString(it.tab.title) to it.total },
+            shown.indexOfFirst { it.tab == tab } + 1
+        )
+    }
+
+    private fun choose(index: Int) {
+        tab = parts.getOrNull(index - 1)?.tab
+        showPart()
+    }
+
+    /** Shows the results of the chosen tab, or the best of all. */
+    private fun showPart() {
+        val l = levels.lastOrNull()?.takeIf { it.search } ?: return
+        val part = parts.find { it.tab == tab }
+        l.rows.clear()
+        if (part != null) l.rows += part.rows
+        // There may be very many tracks, so they come last
+        else for (p in parts.sortedBy { it.tab == Tab.TRACKS }) {
+            l.rows += Row.Header(activity.getString(p.tab.title))
+            l.rows += p.rows.take(p.tab.count)
+        }
+        showTabs()
+        adapter.notifyDataSetChanged()
+        list.restore(Place())
+        if (part != null) loadRest(l, part)
+    }
+
+    private fun loadRest(l: Level, part: Part) {
+        val offset = part.rows.size
+        if (offset >= minOf(part.total, MAX_RESULTS)) return
+        val g = generation
+        Player.load({ find(it, part.tab, part.filter, offset, PART) }, { more ->
+            // Switching between tabs may have asked for the same twice
+            if (g == generation && more.rows.isNotEmpty() && parts.any { it === part }) {
+                val longer = Part(part.tab, part.filter, more.total, part.rows + more.rows)
+                parts = parts.map { if (it === part) longer else it }
+                if (tab == part.tab && levels.lastOrNull() === l) {
+                    l.rows += more.rows
+                    adapter.notifyDataSetChanged()
+                    loadRest(l, longer)
+                }
+            }
+        })
     }
 
     // --- Actions ---
@@ -489,6 +565,8 @@ class LibraryScreen(
 
     private companion object {
         const val PART = 1000
+        /** More search results than this are of no use to anybody. */
+        const val MAX_RESULTS = 5000
         /** How many of the newest albums are shown. */
         const val RECENT = 300
     }

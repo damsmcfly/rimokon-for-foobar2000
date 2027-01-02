@@ -18,8 +18,10 @@ import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.text.Editable
 import android.text.InputType
+import android.text.SpannableString
 import android.text.TextUtils
 import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -27,6 +29,7 @@ import android.view.ViewGroup
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -200,6 +203,42 @@ class BadgesView(context: Context, private val size: Float, private val color: I
                 setPadding(context.dp(6), context.dp(2), context.dp(6), context.dp(2))
             }, LayoutParams(WRAP, WRAP).apply { if (i > 0) marginStart = context.dp(6) })
         }
+    }
+}
+
+/** One of several, which can be scrolled sideways if there are many. [tapped] gets the position. */
+@SuppressLint("ViewConstructor")
+class TabsView(context: Context, private val tapped: (Int) -> Unit) : HorizontalScrollView(context) {
+    private val row = context.row()
+
+    init {
+        isHorizontalScrollBarEnabled = false
+        clipToPadding = false
+        setPadding(context.dp(MARGIN), context.dp(4), context.dp(MARGIN), context.dp(4))
+        addView(row, LayoutParams(WRAP, WRAP))
+        visibility = GONE
+    }
+
+    /** Names, each with a number of results if there is one. */
+    fun show(tabs: List<Pair<String, Int?>>, selected: Int) {
+        visibility = if (tabs.isEmpty()) GONE else VISIBLE
+        row.removeAllViews()
+        tabs.forEachIndexed { i, (name, count) ->
+            val isSelected = i == selected
+            val text = if (count == null) name else "$name $count"
+            row.addView(context.label(14f, if (isSelected) R.color.on_accent else R.color.text).apply {
+                this.text = SpannableString(text).apply {
+                    if (!isSelected) setSpan(ForegroundColorSpan(context.color(R.color.text_dim)), name.length, text.length, 0)
+                }
+                gravity = Gravity.CENTER
+                this.isSelected = isSelected
+                background = InsetDrawable(context.rounded(if (isSelected) R.color.accent else R.color.surface, 8), 0, context.dp(6), 0, context.dp(6))
+                setPadding(context.dp(12), 0, context.dp(12), 0)
+                setOnClickListener { tapped(i) }
+            }, LinearLayout.LayoutParams(WRAP, context.dp(44)).apply { if (i > 0) marginStart = context.dp(8) })
+        }
+        // The chosen one may be outside
+        post { row.getChildAt(selected)?.let { if (it.left < scrollX || it.right > scrollX + width - 2 * paddingLeft) smoothScrollTo(it.left, 0) } }
     }
 }
 

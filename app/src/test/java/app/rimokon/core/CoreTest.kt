@@ -724,7 +724,7 @@ class CoreTest {
         val page = client().tracks("p1", 100, 2)
         assertEquals(250, page.totalCount)
         assertEquals(listOf(100, 101), page.tracks.map { it.index })
-        assertTrue(page.tracks[1].matches(listOf("D", "f")))
+        assertTrue(page.tracks[1].matches(listOf("d", "f")))
         reply("GET /api/browser/entries", """{"pathSeparator":"\\","entries":[{"name":"b.flac","path":"C:\\b.flac","type":"F"},{"name":"cover.jpg","path":"C:\\cover.jpg","type":"F"},{"name":"Z","path":"C:\\Z","type":"D"}]}""")
         assertEquals(listOf("Z", "b.flac"), client().entries("C:\\Mu & co").map { it.name })
         assertEquals("GET /api/browser/entries?path=C:\\Mu & co", requests.last())
@@ -817,5 +817,31 @@ class CoreTest {
         reply("GET /api/library/tracks", """{"tracks":{"offset":0,"totalCount":0,"items":[]}}""")
         client().libraryTracks(LibraryFilter(search = "%date% GREATER 2020"), 0, 10)
         assertTrue(requests.last(), requests.last().startsWith("GET /api/library/tracks?search=%date% GREATER 2020&"))
+    }
+
+    @Test fun understandsLowerCaseQueries() {
+        assertEquals("%date% GREATER 2020", Search.query("%date% greater 2020"))
+        assertEquals("%genre% HAS rock AND %date% GREATER 2020", Search.query("%genre% has rock and %date% greater 2020"))
+        assertEquals("%title% HAS love and hate", Search.query("%title% has love and hate"))
+        assertEquals("love and hate", Search.query("love and hate"))
+        assertEquals("NOT %rating% PRESENT OR (%date% IS 1999)", Search.query("not %rating% present or (%date% is 1999)"))
+        assertEquals("%added% DURING LAST 2 WEEKS", Search.query("%added% during last 2 weeks"))
+        assertEquals("%artist% HAS muse SORT BY %date%", Search.query("%artist% has muse sort by %date%"))
+        assertEquals("100% has", Search.query("100% has"))
+    }
+
+    @Test fun searchesPlaylists() {
+        val tracks = listOf(
+            Track(0, listOf("Pink Turns to Blue", "H\u00fcsker D\u00fc", "Zen Arcade", "2:39")),
+            Track(1, listOf("One", "Two", "Three", "4:00")), Track(2, listOf("Uno", "Dos", "Tres", "5:00"))
+        )
+        // The official version
+        reply("GET /api/library", "{}", 404)
+        assertEquals(listOf(0), client().searchPlaylist("p1", tracks, "husker").map { it.index })
+        reply("GET /api/library", """{"library":{"isAvailable":true,"isReady":true,"revision":1,"features":["playlistSearch"]}}""")
+        reply("GET /api/playlists/p1/search", """{"playlistSearch":{"indexes":[2]}}""")
+        assertEquals(listOf(2), client().searchPlaylist("p1", tracks, "%date% is 1999").map { it.index })
+        assertEquals("GET /api/playlists/p1/search?search=%date% IS 1999", requests.last())
+        assertEquals(listOf(1, 2), client().searchPlaylist("p1", tracks, "one").map { it.index })
     }
 }

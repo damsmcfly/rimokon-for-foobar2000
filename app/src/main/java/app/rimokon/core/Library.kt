@@ -11,6 +11,8 @@ data class LibraryInfo(val isAvailable: Boolean, val isReady: Boolean, val revis
         const val LABELS = "labels"
         /** In all tags, and with the query language of foobar2000. */
         const val SEARCH = "search"
+        /** The same inside a playlist. */
+        const val PLAYLIST_SEARCH = "playlistSearch"
         /** Finds the picture of a folder itself, so config.json isn't needed. */
         const val FOLDER_ARTWORK = "folderArtwork"
     }

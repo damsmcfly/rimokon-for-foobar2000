@@ -13,16 +13,16 @@ import app.rimokon.Settings
 import app.rimokon.core.TrackDetails
 import kotlin.math.min
 
-/** Facts about a track, on top of its darkened artwork. */
-class DetailsView(context: Context) : ScrollView(context) {
+/** Facts about a track, on top of its darkened artwork or, if [isPlain], in a dialog. */
+class DetailsView(context: Context, private val isPlain: Boolean = false) : ScrollView(context) {
     /** In landscape the artwork is smaller, and so is everything on it. */
     private val compact = context.isLandscape
     private val rows = context.column { gravity = Gravity.CENTER_VERTICAL }
 
     init {
-        setBackgroundColor(0xC8000000.toInt())
+        if (!isPlain) setBackgroundColor(0xC8000000.toInt())
         isFillViewport = true
-        clipToOutline = true
+        clipToOutline = !isPlain
         // Rounded like the artwork, but not so much that text gets cut off
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(
@@ -66,6 +66,6 @@ class DetailsView(context: Context) : ScrollView(context) {
 
     private fun text(value: String, bold: Boolean) = context.label(if (compact) 13f else 16f, bold = bold, lines = if (compact) 2 else 4).apply {
         text = value
-        setTextColor(Color.WHITE)
+        if (!isPlain) setTextColor(Color.WHITE)
     }
 }
