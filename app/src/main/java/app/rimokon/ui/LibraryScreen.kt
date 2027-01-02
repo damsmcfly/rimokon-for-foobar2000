@@ -2,22 +2,25 @@ package app.rimokon.ui
 
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
+import android.widget.EditText
+import android.widget.FrameLayout
 import app.rimokon.MainActivity
 import app.rimokon.Player
 import app.rimokon.R
 import app.rimokon.Settings
 import app.rimokon.core.ApiException
 import app.rimokon.core.BeefwebClient
-import app.rimokon.core.Release
 import app.rimokon.core.LibraryFilter
 import app.rimokon.core.LibraryGroup
 import app.rimokon.core.LibraryInfo
 import app.rimokon.core.LibraryKind
 import app.rimokon.core.LibraryTrack
+import app.rimokon.core.Release
 import app.rimokon.core.Search
 import app.rimokon.core.alphabet
 import app.rimokon.core.formatTime
@@ -71,7 +74,16 @@ class LibraryScreen(
     /** Keeps [random] away from the edge where there is no [add]. */
     private val addSpace = View(activity)
     private val random = activity.randomBadge { activity.playRandomAlbum(level.filter) }
-    private val search = activity.input(R.string.search_hint)
+    private val clear = activity.iconButton(R.drawable.ic_close, R.string.clear_search) {
+        clearSearch()
+        search.requestFocus()
+        activity.getSystemService(InputMethodManager::class.java).showSoftInput(search, 0)
+    }.apply { visibility = View.GONE }
+    private val search: EditText = activity.input(R.string.search_hint).apply { setPadding(paddingLeft, 0, activity.dp(48), 0) }
+    private val searchBox = FrameLayout(activity).apply {
+        addView(search, FrameLayout.LayoutParams(FILL, FILL))
+        addView(clear, FrameLayout.LayoutParams(activity.dp(48), FILL, Gravity.END))
+    }
     private val breadcrumb = Breadcrumb(activity, ::backTo)
     private val content = IndexedList(activity)
     private val list get() = content.list
@@ -103,7 +115,7 @@ class LibraryScreen(
                 setPadding(c.dp(MARGIN), 0, c.dp(8), 0)
                 put(title, FILL)
                 put(count, FILL)
-                put(search, FILL, 52)
+                put(searchBox, FILL, 52)
             }, 0, WRAP, 1f)
             put(random, WRAP, 40)
             put(add, 48, 48)
@@ -120,6 +132,7 @@ class LibraryScreen(
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
+                clear.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
                 Player.main.removeCallbacks(searching)
                 Player.main.postDelayed(searching, 350)
             }
@@ -132,6 +145,7 @@ class LibraryScreen(
         generation++
         levels.clear()
         levels += topLevel()
+        clearSearch()
         adapter.notifyDataSetChanged()
     }
 
@@ -163,15 +177,32 @@ class LibraryScreen(
         generation++
         info = null
         levels.clear()
-        parts = emptyList()
-        tab = null
+        clearSearch()
         adapter.notifyDataSetChanged()
     }
 
     override fun back(): Boolean {
-        if (levels.size <= 1) return false
-        backTo(levels.size - 2)
+        if (levels.size > 1) backTo(levels.size - 2)
+        else if (levels.lastOrNull()?.search != true) return false
+        // The app stays in memory, so that leaving it with a search would mean to find it again the next time
+        else if (tab != null) choose(0)
+        else if (search.text.isNotEmpty()) clearSearch()
+        else return false
         return true
+    }
+
+    /** As if nothing had ever been searched. */
+    private fun clearSearch() {
+        generation++
+        search.setText("")
+        Player.main.removeCallbacks(searching)
+        parts = emptyList()
+        tab = null
+        levels.lastOrNull()?.takeIf { it.search }?.let { it.rows.clear(); it.isLoaded = false }
+        showTabs()
+        adapter.notifyDataSetChanged()
+        // Shows what can be searched instead of the last message
+        search()
     }
 
     /** Tracks have no index, because they are in the order of their albums, and neither have the newest albums. */
@@ -203,7 +234,7 @@ class LibraryScreen(
         up.visibility = if (levels.size > 1 || start != null) View.VISIBLE else View.GONE
         random.visibility = if (l.kind == LibraryKind.ALBUMS) View.VISIBLE else View.GONE
         title.visibility = if (l.search) View.GONE else View.VISIBLE
-        search.visibility = if (l.search) View.VISIBLE else View.GONE
+        searchBox.visibility = if (l.search) View.VISIBLE else View.GONE
         // Adding the whole library by accident would be no fun
         add.visibility = if (levels.size > 1 || start != null) View.VISIBLE else View.GONE
         addSpace.visibility = if (add.visibility == View.VISIBLE) View.GONE else View.VISIBLE
@@ -250,7 +281,7 @@ class LibraryScreen(
                 !found.isAvailable -> empty.show(activity.getString(R.string.library_disabled))
                 !found.isReady -> {
                     empty.show(activity.getString(R.string.library_starting), isBusy = true)
-                    Player.main.postDelayed({ if (list.isShown && info?.isReady == false) check() }, 2000)
+                    Player.main.postDelayed({ if (view.isShown && info?.isReady == false) check() }, 2000)
                 }
                 else -> {
                     if (old != null && old.revision != found.revision) {
@@ -291,7 +322,7 @@ class LibraryScreen(
             if (g == generation) {
                 if (found.percent != null) {
                     empty.show(activity.getString(R.string.reading_dates, found.percent), isBusy = true)
-                    Player.main.postDelayed({ if (g == generation && list.isShown) loadRecent(l) }, 1500)
+                    Player.main.postDelayed({ if (g == generation && view.isShown) loadRecent(l) }, 1500)
                 } else {
                     l.rows.clear()
                     var last = ""

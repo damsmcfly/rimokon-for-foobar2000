@@ -43,6 +43,7 @@
     <string name="tracks">Tracks</string>
     <string name="show_tracks">Show all tracks</string>
     <string name="nothing_here">Nothing here</string>
+    <string name="clear_search">Clear search</string>
     <string name="everything">All</string>
     <string name="search_library">Search all tags in the whole library.\n\nThe queries of foobar2000 work as well, such as\n%date% GREATER 2020</string>
     <string name="search_library_old">Search titles, artists and albums in the whole library.\n\nWith the latest version of Rimokon Server, all other tags work as well.</string>
