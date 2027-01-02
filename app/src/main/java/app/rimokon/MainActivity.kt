@@ -29,6 +29,7 @@ import app.rimokon.core.LibraryFilter
 import app.rimokon.core.Playback
 import app.rimokon.core.Playlist
 import app.rimokon.core.Server
+import app.rimokon.core.TrackDetails
 import app.rimokon.ui.BadgesView
 import app.rimokon.ui.BarItem
 import app.rimokon.ui.BarsDrawable
@@ -541,8 +542,10 @@ class MainActivity : Activity(), Player.Listener {
         miniButton.contentDescription = getString(if (playing) R.string.pause else R.string.play)
     }
 
-    private fun showDetails() = Player.load({ it.currentDetails() }, { details ->
-        if (details != null && !isFinishing && !isDestroyed) {
+    fun showDetails(source: (BeefwebClient) -> TrackDetails? = { it.currentDetails() }) = Player.load(source, { details ->
+        if (isFinishing || isDestroyed) return@load
+        if (details == null) toast(getString(R.string.no_info))
+        else {
             val view = DetailsView(this, isPlain = true).apply { show(details.copy(title = "")) }
             AlertDialog.Builder(this).setTitle(details.title).setView(view).setPositiveButton(R.string.ok, null).show().applyLook()
         }

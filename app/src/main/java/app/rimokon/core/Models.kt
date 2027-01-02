@@ -122,14 +122,16 @@ data class TrackDetails(
     val year: String,
     val genre: String,
     val publisher: String,
-    val specs: String
+    val specs: String,
+    /** Where it is on the computer */
+    val file: String = ""
 ) {
     companion object {
         internal val COLUMNS = listOf(
             "%title%", "%artist%", "%album artist%", "%album%", "%tracknumber%", "%totaltracks%", "%discnumber%",
             "%totaldiscs%", "%date%", "%genre%", "%codec%", "%bitrate%", "%samplerate%", "%__bitspersample%",
             // The same thing, depending on the file format and the tagger
-            "%publisher%", "%label%", "%organization%"
+            "%publisher%", "%label%", "%organization%", "%path%"
         )
 
         internal fun of(c: List<String>): TrackDetails {
@@ -144,7 +146,7 @@ data class TrackDetails(
                 c.column(0), c.column(1), c.column(2).takeIf { it != c.column(1) }.orEmpty(), c.column(3),
                 number(c.column(4), c.column(5)), number(c.column(6), c.column(7)), yearOf(c.column(8)), c.column(9),
                 (14..16).map { c.column(it) }.firstOrNull { it.isNotEmpty() }.orEmpty(),
-                specs.filter { it.isNotEmpty() }.joinToString(" · ")
+                specs.filter { it.isNotEmpty() }.joinToString(" · "), c.column(17)
             )
         }
     }

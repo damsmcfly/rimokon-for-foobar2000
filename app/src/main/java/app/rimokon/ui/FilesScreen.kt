@@ -9,6 +9,7 @@ import app.rimokon.Player
 import app.rimokon.R
 import app.rimokon.Settings
 import app.rimokon.core.FsEntry
+import app.rimokon.core.LibraryRef
 import app.rimokon.core.alphabet
 
 /** Browses the music folders which are set up in beefweb's own settings. */
@@ -180,7 +181,9 @@ class FilesScreen(activity: MainActivity) : Screen(activity) {
         activity.chooseAction(
             entry.name,
             { c, playlist, replace, play, wait -> c.addFiles(playlist, entry.path, replace, play, Settings.returnPoint, wait) },
-            { next, done -> Player.enqueueFolder(entry.path, next, done) }
+            { next, done -> Player.enqueueFolder(entry.path, next, done) },
+            *if (entry.isDirectory) emptyArray()
+            else arrayOf(R.string.track_info to { activity.showDetails { it.libraryDetails(LibraryRef("file://" + entry.path, 0)) } })
         )
     }
 

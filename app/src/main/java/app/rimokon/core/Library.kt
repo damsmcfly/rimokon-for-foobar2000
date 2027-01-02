@@ -13,6 +13,8 @@ data class LibraryInfo(val isAvailable: Boolean, val isReady: Boolean, val revis
         const val SEARCH = "search"
         /** The same inside a playlist. */
         const val PLAYLIST_SEARCH = "playlistSearch"
+        /** Codec, path and so on of tracks which aren't in a playlist. */
+        const val TRACK_INFO = "trackInfo"
         /** Finds the picture of a folder itself, so config.json isn't needed. */
         const val FOLDER_ARTWORK = "folderArtwork"
     }

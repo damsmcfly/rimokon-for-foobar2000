@@ -53,7 +53,9 @@ class DetailsView(context: Context, private val isPlain: Boolean = false) : Scro
             R.string.info_year to d.year,
             R.string.info_genre to d.genre,
             R.string.info_publisher to d.publisher,
-            R.string.info_specs to d.specs
+            R.string.info_specs to d.specs,
+            // Too long for the artwork
+            R.string.info_file to if (isPlain) d.file else ""
         )) {
             if (value.isEmpty()) continue
             rows.put(LinearLayout(context).apply {
@@ -64,7 +66,7 @@ class DetailsView(context: Context, private val isPlain: Boolean = false) : Scro
         }
     }
 
-    private fun text(value: String, bold: Boolean) = context.label(if (compact) 13f else 16f, bold = bold, lines = if (compact) 2 else 4).apply {
+    private fun text(value: String, bold: Boolean) = context.label(if (compact) 13f else 16f, bold = bold, lines = if (isPlain) 8 else if (compact) 2 else 4).apply {
         text = value
         if (!isPlain) setTextColor(Color.WHITE)
     }

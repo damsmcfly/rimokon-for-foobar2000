@@ -520,12 +520,15 @@ class LibraryScreen(
         // Unless this is the page of the artist already
         val toArtist = if (!artist.isNullOrEmpty() && level.filter != LibraryFilter(artist = artist))
             arrayOf(R.string.go_to_artist to { open(Level(artist, LibraryKind.ALBUMS, LibraryFilter(artist = artist))) }) else emptyArray()
+        val details = if (filter.ref != null && LibraryInfo.TRACK_INFO in info?.features.orEmpty())
+            arrayOf(R.string.track_info to { activity.showDetails { it.libraryDetails(filter.ref) } }) else emptyArray()
         activity.chooseAction(
             name,
             { c, playlist, replace, play, _ -> c.addFromLibrary(playlist, filter, replace, play, Settings.returnPoint) },
             { next, done -> Player.enqueueFromLibrary(filter, next, done) },
             *all,
-            *toArtist
+            *toArtist,
+            *details
         )
     }
 

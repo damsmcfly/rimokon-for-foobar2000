@@ -44,6 +44,22 @@ class BeefwebClient(val server: Server) {
         return Parse.player(player).item?.let { TrackDetails.of(it.columns) }
     }
 
+    fun playlistDetails(playlist: String, index: Int): TrackDetails? = Parse.page(
+        getJson("api/playlists/${path(playlist)}/items/$index:1", listOf("columns" to columns(TrackDetails.COLUMNS))).getJSONObject("playlistItems")
+    ).tracks.firstOrNull()?.let { TrackDetails.of(it.columns) }
+
+    /** Null if it isn't in the library, or if the server is too old to tell. */
+    fun libraryDetails(ref: LibraryRef): TrackDetails? {
+        if (LibraryInfo.TRACK_INFO !in features()) return null
+        val answer = try {
+            getJson("api/library/track-info", listOf("path" to ref.path, "subsong" to ref.subsong.toString(), "columns" to columns(TrackDetails.COLUMNS)))
+        } catch (e: ApiException) {
+            if (e.status == 400) return null else throw e
+        }
+        val a = answer.getJSONObject("trackInfo").getJSONArray("columns")
+        return TrackDetails.of(List(a.length()) { a.getString(it) })
+    }
+
     fun playPause() = post("api/player/play-pause")
     fun play() = post("api/player/play")
     fun pause() = post("api/player/pause")

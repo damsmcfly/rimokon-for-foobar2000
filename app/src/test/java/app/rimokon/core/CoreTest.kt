@@ -844,4 +844,19 @@ class CoreTest {
         assertEquals("GET /api/playlists/p1/search?search=%date% IS 1999", requests.last())
         assertEquals(listOf(1, 2), client().searchPlaylist("p1", tracks, "one").map { it.index })
     }
+
+    @Test fun trackInfo() {
+        val columns = listOf("T", "A", "A", "B", "1", "?", "?", "?", "1999", "?", "FLAC", "900", "44100", "16", "?", "?", "?", "D:/Music/a.flac").joinToString { "\"$it\"" }
+        val expected = TrackDetails("T", "A", "", "B", "1", "", "1999", "", "", "FLAC \u00b7 900 kbps \u00b7 44.1 kHz \u00b7 16 bit", "D:/Music/a.flac")
+        reply("GET /api/playlists/p1/items/3:1", """{"playlistItems":{"offset":3,"totalCount":9,"items":[{"columns":[$columns]}]}}""")
+        assertEquals(expected, client().playlistDetails("p1", 3))
+        val ref = LibraryRef("file://D:/Music/a.flac", 0)
+        reply("GET /api/library", """{"library":{"isAvailable":true,"isReady":true,"revision":1,"features":[]}}""")
+        assertNull(client().libraryDetails(ref))
+        reply("GET /api/library", """{"library":{"isAvailable":true,"isReady":true,"revision":1,"features":["trackInfo"]}}""")
+        reply("GET /api/library/track-info", """{"trackInfo":{"columns":[$columns]}}""")
+        assertEquals(expected, client().libraryDetails(ref))
+        reply("GET /api/library/track-info", "{}", 400)
+        assertNull(client().libraryDetails(ref))
+    }
 }

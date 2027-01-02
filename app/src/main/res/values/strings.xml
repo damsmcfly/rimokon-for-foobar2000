@@ -16,6 +16,9 @@
     <string name="info_genre">Genre</string>
     <string name="info_publisher">Publisher</string>
     <string name="info_specs">Specs</string>
+    <string name="info_file">File</string>
+    <string name="track_info">Track info</string>
+    <string name="no_info">Not available. The file has to be in the media library of foobar2000, with the latest version of Rimokon Server.</string>
     <string name="queue">Queue</string>
     <string name="alphabet">Alphabetical index</string>
     <string name="show_index">Show the index</string>

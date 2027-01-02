@@ -61,7 +61,11 @@ class QueueScreen(activity: MainActivity) : Screen(activity) {
         val moves = ArrayList<Pair<Int, () -> Unit>>()
         if (position > 0) moves += R.string.play_next to { move(position, 0) }
         if (position < items.lastIndex) moves += R.string.move_to_end to { move(position, items.lastIndex) }
-        activity.menu(item.title, *moves.toTypedArray(), R.string.remove_from_queue to { Player.run { it.removeFromQueue(position) } })
+        activity.menu(
+            item.title, *moves.toTypedArray(),
+            R.string.remove_from_queue to { Player.run { it.removeFromQueue(position) } },
+            R.string.track_info to { activity.showDetails { it.playlistDetails(item.playlistId, item.itemIndex) } }
+        )
     }
 
     override fun update(change: Player.Change) {

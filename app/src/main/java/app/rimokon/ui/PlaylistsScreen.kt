@@ -341,7 +341,8 @@ class PlaylistsScreen(activity: MainActivity) : Screen(activity) {
                 setMoving(true)
                 if (inResults) { jumpTo = track.index; if (track.index / PAGE in pages) jump() else loadPage(track.index / PAGE) }
             },
-            R.string.remove_from_playlist to { Player.run { it.removeTrack(id, track.index) } }
+            R.string.remove_from_playlist to { Player.run { it.removeTrack(id, track.index) } },
+            R.string.track_info to { activity.showDetails { it.playlistDetails(id, track.index) } }
         )
     }
 
