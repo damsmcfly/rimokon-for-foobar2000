@@ -180,6 +180,28 @@ private fun states(state: Int, on: Int, off: Int) = ColorStateList(arrayOf(intAr
 /** A small rounded badge, 28 dp high in a view of 40 dp, which leaves enough room for a finger. Set the padding afterwards. */
 fun Context.badge() = InsetDrawable(ripple(rounded(R.color.surface, 8), 8), 0, dp(6), 0, dp(6))
 
+/** Small badges in a row, in this case without a function. Hidden if there are none. */
+@SuppressLint("ViewConstructor")
+class BadgesView(context: Context, private val size: Float, private val color: Int) : LinearLayout(context) {
+    private var shown = emptyList<String>()
+
+    init { visibility = GONE }
+
+    fun show(texts: List<String>) {
+        visibility = if (texts.isEmpty()) GONE else VISIBLE
+        if (texts == shown) return
+        shown = texts
+        removeAllViews()
+        texts.forEachIndexed { i, text ->
+            addView(context.label(size, R.color.text_dim).apply {
+                this.text = text
+                background = context.rounded(color, 5)
+                setPadding(context.dp(6), context.dp(2), context.dp(6), context.dp(2))
+            }, LayoutParams(WRAP, WRAP).apply { if (i > 0) marginStart = context.dp(6) })
+        }
+    }
+}
+
 /** Marks the current tab, in the color of a [badge]. */
 fun Context.tabBackground() = InsetDrawable(rounded(R.color.surface, 8), dp(4), dp(4), dp(4), dp(4))
 

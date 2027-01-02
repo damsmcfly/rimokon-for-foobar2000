@@ -140,6 +140,10 @@ class SettingsScreen(activity: MainActivity) : Screen(activity) {
                     c.applyKeepScreenOn()
                 }
                 switch(R.string.show_volume, R.string.show_volume_help, { Settings.showVolume }) { Settings.showVolume = it }
+                switch(R.string.show_format, R.string.show_format_help, { Settings.showFormat }) {
+                    Settings.showFormat = it
+                    c.showMiniPlayer()
+                }
                 switch(R.string.playlist_numbers, R.string.playlist_numbers_help, { Settings.playlistNumbers }) { Settings.playlistNumbers = it }
                 if (PlayerWidget.canBeAdded(c)) {
                     val widget = RowView(c, hasIcon = false)

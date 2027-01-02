@@ -32,6 +32,7 @@ class PlayingScreen(activity: MainActivity) : Screen(activity) {
     private val title = activity.label(22f, bold = true).marquee()
     private val artist = activity.label(16f, R.color.accent).marquee()
     private val album = activity.label(14f, R.color.text_dim).marquee()
+    private val format = BadgesView(activity, 12f, R.color.surface)
     private val elapsed = activity.label(12f, R.color.text_dim)
     private val duration = activity.label(12f, R.color.text_dim)
     private val infoButton = activity.iconButton(R.drawable.ic_info, R.string.info) { toggleInfo() }
@@ -104,6 +105,7 @@ class PlayingScreen(activity: MainActivity) : Screen(activity) {
                 put(title, FILL)
                 put(artist, FILL).setPadding(0, c.dp(2), 0, 0)
                 put(album, FILL)
+                put(format, FILL).setPadding(0, c.dp(6), 0, 0)
                 artist.background = c.rowBackground()
                 artist.setOnClickListener { openArtist() }
                 album.background = c.rowBackground()
@@ -178,6 +180,7 @@ class PlayingScreen(activity: MainActivity) : Screen(activity) {
         title.show(item?.title ?: activity.getString(R.string.nothing_playing))
         artist.show(item?.artist.orEmpty())
         album.show(if (item == null) "" else item.album + if (item.year.isEmpty()) "" else " (${item.year})")
+        format.show(if (Settings.showFormat) item?.format.orEmpty() else emptyList())
         infoButton.visibility = if (item == null) View.INVISIBLE else View.VISIBLE
         if (info.visibility == View.VISIBLE && item?.key != infoKey) {
             if (item == null) toggleInfo() else loadInfo()

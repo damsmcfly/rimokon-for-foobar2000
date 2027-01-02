@@ -306,6 +306,12 @@ class PlaylistsScreen(activity: MainActivity) : Screen(activity) {
             },
             R.string.go_to_album to { goTo(track, album = true) },
             R.string.go_to_artist to { goTo(track, album = false) },
+            // Closes a search, so it goes on at the track
+            R.string.reorder to {
+                val inResults = results != null
+                setMoving(true)
+                if (inResults) { jumpTo = track.index; if (track.index / PAGE in pages) jump() else loadPage(track.index / PAGE) }
+            },
             R.string.remove_from_playlist to { Player.run { it.removeTrack(id, track.index) } }
         )
     }

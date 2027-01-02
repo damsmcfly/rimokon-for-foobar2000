@@ -9,6 +9,8 @@ data class LibraryInfo(val isAvailable: Boolean, val isReady: Boolean, val revis
         const val ARTWORK_SIZE = "artworkSize"
         const val RECENT_ALBUMS = "recentAlbums"
         const val LABELS = "labels"
+        /** In all tags, and with the query language of foobar2000. */
+        const val SEARCH = "search"
         /** Finds the picture of a folder itself, so config.json isn't needed. */
         const val FOLDER_ARTWORK = "folderArtwork"
     }
@@ -27,11 +29,14 @@ data class LibraryFilter(
     val composer: String? = null,
     /** Who published the music. */
     val label: String? = null,
+    /** Words in the name, or in the title, artist or album of a track. */
     val query: String? = null,
+    /** Words in any tag of the tracks, or a query of foobar2000. See [LibraryInfo.SEARCH]. */
+    val search: String? = null,
     val ref: LibraryRef? = null
 ) {
     internal fun parameters(): List<Pair<String, String>> = listOf(
-        "artist" to artist, "album" to album, "genre" to genre, "composer" to composer, "label" to label, "query" to query,
+        "artist" to artist, "album" to album, "genre" to genre, "composer" to composer, "label" to label, "query" to query, "search" to search,
         "path" to ref?.path, "subsong" to ref?.subsong?.toString()
     ).mapNotNull { (name, value) -> value?.let { name to it } }
 }

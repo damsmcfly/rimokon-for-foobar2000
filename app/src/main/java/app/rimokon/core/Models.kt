@@ -55,8 +55,18 @@ data class ActiveItem(
     val album get() = columns.column(2)
     val year get() = yearOf(columns.column(3))
 
-    /** Identifies the track, but not the position inside it. */
-    val key get() = "$playlistId/$index/${columns.joinToString("\u0000")}"
+    /** The codec, and then what says most about the quality. Anything unknown is left out. */
+    val format: List<String>
+        get() {
+            val bits = bitsOf(columns.column(7))
+            val rate = sampleRateOf(columns.column(6))
+            // Only without loss there is a number of bits
+            return listOfNotNull(columns.column(4).ifEmpty { null }) +
+                if (bits != null) listOfNotNull(rate, bits) else listOfNotNull(bitrateOf(columns.column(5)), rate)
+        }
+
+    /** Identifies the track, but not the position inside it. The bitrate may change while it plays. */
+    val key get() = "$playlistId/$index/${columns.take(4).joinToString("\u0000")}"
 }
 
 /** Something like shuffle, repeat or "stop after current". [enumNames] is null for on/off options. */
@@ -124,14 +134,11 @@ data class TrackDetails(
 
         internal fun of(c: List<String>): TrackDetails {
             fun number(value: String, total: String) = if (value.isEmpty() || total.isEmpty()) value else "$value / $total"
-            val rate = c.column(12).toIntOrNull()?.let {
-                "${if (it % 1000 == 0) (it / 1000).toString() else (it / 1000.0).toString()} kHz"
-            }
             val specs = listOfNotNull(
                 c.column(10),
-                c.column(11).toIntOrNull()?.takeIf { it > 0 }?.let { "$it kbps" },
-                rate,
-                c.column(13).toIntOrNull()?.takeIf { it > 0 }?.let { "$it bit" }
+                bitrateOf(c.column(11)),
+                sampleRateOf(c.column(12)),
+                bitsOf(c.column(13))
             )
             return TrackDetails(
                 c.column(0), c.column(1), c.column(2).takeIf { it != c.column(1) }.orEmpty(), c.column(3),
@@ -194,6 +201,17 @@ data class Update(val player: PlayerState?, val playlists: List<Playlist>?, val 
 
 /** Dates come as "2021", "2021-05-07" or "07/05/2021". */
 internal fun yearOf(date: String) = Regex("\\d{4}").find(date)?.value.orEmpty()
+
+private fun bitrateOf(value: String) = value.toIntOrNull()?.takeIf { it > 0 }?.let { "$it kbps" }
+
+private fun bitsOf(value: String) = value.toIntOrNull()?.takeIf { it > 0 }?.let { "$it bit" }
+
+/** "44.1 kHz", or "2.8 MHz" for DSD. */
+private fun sampleRateOf(value: String): String? {
+    val hertz = value.toIntOrNull()?.takeIf { it > 0 } ?: return null
+    if (hertz >= 1_000_000) return "${hertz / 100_000 / 10.0} MHz"
+    return "${if (hertz % 1000 == 0) (hertz / 1000).toString() else (hertz / 1000.0).toString()} kHz"
+}
 
 /** foobar2000 formats missing fields as "?". */
 private fun List<String>.column(i: Int) = getOrElse(i) { "" }.trim().let { if (it == "?") "" else it }

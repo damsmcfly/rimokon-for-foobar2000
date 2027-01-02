@@ -11,8 +11,8 @@ android {
         applicationId = "app.rimokon"
         minSdk = 26
         targetSdk = 35
-        versionCode = 71
-        versionName = "1.2"
+        versionCode = 72
+        versionName = "1.3"
     }
 
     signingConfigs {

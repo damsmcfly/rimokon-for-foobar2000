@@ -727,7 +727,9 @@ class BeefwebClient(val server: Server) {
         private const val MAX_ARTWORK = 32 * 1024 * 1024
         private const val MAX_ERROR = 64 * 1024
 
-        private val ACTIVE_COLUMNS = listOf("%title%", "%artist%", "%album%", "%date%")
+        private val ACTIVE_COLUMNS = listOf(
+            "%title%", "%artist%", "%album%", "%date%", "%codec%", "%bitrate%", "%samplerate%", "%__bitspersample%"
+        )
         private val QUEUE_COLUMNS = listOf("%title%", "%artist%")
         private val TRACK_COLUMNS = listOf("%title%", "%artist%", "%album%", "%length%")
 

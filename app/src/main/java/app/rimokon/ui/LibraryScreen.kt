@@ -334,22 +334,31 @@ class LibraryScreen(
     private fun search() {
         val l = levels.lastOrNull()?.takeIf { it.search } ?: return
         if (info?.isReady != true) return
+        val hasTags = LibraryInfo.SEARCH in info?.features.orEmpty()
         val g = ++generation
         val query = search.text.toString().trim()
         if (query.isEmpty()) {
             l.rows.clear()
             adapter.notifyDataSetChanged()
-            empty.show(activity.getString(R.string.search_library))
+            if (hasTags) empty.show(activity.getString(R.string.search_library))
+            else empty.show(activity.getString(R.string.search_library_old), serverButton())
             return
         }
+        val hasLabels = LibraryInfo.LABELS in info?.features.orEmpty()
         val filter = LibraryFilter(query = query)
+        val tags = if (hasTags) LibraryFilter(search = query) else filter
         if (l.rows.isEmpty()) empty.show(activity.getString(R.string.loading))
         Player.load({ c ->
             val rows = ArrayList<Row>()
             fun put(header: Int, found: List<Row>) { if (found.isNotEmpty()) { rows += Row.Header(activity.getString(header)); rows += found } }
             put(R.string.artists, c.libraryGroups(LibraryKind.ARTISTS, filter, 0, 10).items.map { Row.Group(LibraryKind.ARTISTS, it) })
-            put(R.string.albums, c.libraryGroups(LibraryKind.ALBUMS, filter, 0, 30).items.map { Row.Group(LibraryKind.ALBUMS, it) })
-            put(R.string.tracks, c.libraryTracks(filter, 0, 200).items.map { Row.Song(it, showAlbum = true) })
+            val songs = c.libraryTracks(tags, 0, 200).items
+            var albums = c.libraryGroups(LibraryKind.ALBUMS, filter, 0, 30).items
+            // If none has this name, those of the tracks are the next best
+            if (albums.isEmpty() && songs.isNotEmpty() && hasTags) albums = c.libraryGroups(LibraryKind.ALBUMS, tags, 0, 30).items
+            put(R.string.albums, albums.map { Row.Group(LibraryKind.ALBUMS, it) })
+            if (hasLabels) put(R.string.labels, c.libraryGroups(LibraryKind.LABELS, filter, 0, 10).items.map { Row.Group(LibraryKind.LABELS, it) })
+            put(R.string.tracks, songs.map { Row.Song(it, showAlbum = true) })
             rows
         }, {
             if (g == generation) {

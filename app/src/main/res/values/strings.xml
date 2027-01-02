@@ -43,7 +43,8 @@
     <string name="tracks">Tracks</string>
     <string name="show_tracks">Show all tracks</string>
     <string name="nothing_here">Nothing here</string>
-    <string name="search_library">Search titles, artists and albums in the whole library.</string>
+    <string name="search_library">Search all tags in the whole library.\n\nThe queries of foobar2000 work as well, such as\n%date% GREATER 2020</string>
+    <string name="search_library_old">Search titles, artists and albums in the whole library.\n\nWith the latest version of Rimokon Server, all other tags work as well.</string>
     <!-- The name of a playlist -->
     <string name="queued_playlist">Rimokon queue</string>
     <string name="app_playlist">Rimokon</string>
@@ -124,7 +125,7 @@
     <string name="playback_order">Shuffle and repeat</string>
     <string name="output">Output device</string>
     <string name="search">Search</string>
-    <string name="search_hint">Title, artist or album</string>
+    <string name="search_hint">Title, artist, album…</string>
     <string name="more">More</string>
     <string name="show_playing">Show playing track</string>
     <string name="loading">Loading…</string>
@@ -209,7 +210,7 @@
     <string name="move_down">Move down</string>
     <string name="bar_full">The bar is full. Remove an item first.</string>
     <string name="bar_reset">Reset to default</string>
-    <string name="display_help">Screen, volume bar, track numbers, widget, index</string>
+    <string name="display_help">Screen, volume bar, codec, track numbers, widget, index</string>
     <string name="playback_help">What happens with the queue</string>
     <string name="album_artwork_help">Covers in lists, corners, padding</string>
     <string name="appearance">Appearance</string>
@@ -231,6 +232,8 @@
     <string name="show_volume">Show the volume bar</string>
     <string name="show_volume_help">On the Playing screen. The volume keys of your phone always work.</string>
     <string name="visible_rows">%1$d – %2$d / %3$d</string>
+    <string name="show_format">Codec and sample rate</string>
+    <string name="show_format_help">Small badges on the Playing screen and in the small player, such as FLAC and 44.1 kHz.</string>
     <string name="playlist_numbers">Numbers in playlists</string>
     <string name="playlist_numbers_help">Shows the position of each track in front of its title.</string>
     <string name="text_size">Text size</string>

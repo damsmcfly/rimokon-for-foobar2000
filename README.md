@@ -29,7 +29,7 @@ computer (a plugin for foobar2000).
 
 **Your music**
 - Browse by album, artist, genre, composer, label or folder
-- Recently added albums, and search in the whole library
+- Recently added albums, and search in all tags, also with foobar2000's own queries
 - Random album, from everything or only an artist, genre, label or folder
 - Large libraries: alphabetical index beside long lists
 
@@ -42,7 +42,7 @@ computer (a plugin for foobar2000).
 - Choose what's in the bottom bar
 - Light and dark, with Monokai Pro and Gruvbox themes and any accent color
 - Lists use the whole screen while you scroll
-- Text size, track numbers in playlists, and a volume bar you can hide
+- Text size, track numbers in playlists, codec and sample rate, and a volume bar you can hide
 - Left-handed mode
 - No ads, no account, no tracking
 

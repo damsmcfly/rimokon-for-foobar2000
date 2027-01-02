@@ -26,6 +26,7 @@ import app.rimokon.core.LibraryFilter
 import app.rimokon.core.Playback
 import app.rimokon.core.Playlist
 import app.rimokon.core.Server
+import app.rimokon.ui.BadgesView
 import app.rimokon.ui.BarItem
 import app.rimokon.ui.BarsDrawable
 import app.rimokon.ui.CoverView
@@ -92,6 +93,7 @@ class MainActivity : Activity(), Player.Listener {
     private lateinit var miniCover: CoverView
     private lateinit var miniTitle: TextView
     private lateinit var miniArtist: TextView
+    private lateinit var miniFormat: BadgesView
     private lateinit var miniButton: ImageView
     private lateinit var topBar: View
     private lateinit var topFrame: TopFrame
@@ -509,7 +511,7 @@ class MainActivity : Activity(), Player.Listener {
         miniPlayer.setPadding(if (isMiniLeft) 0 else dp(MARGIN), dp(6), if (isMiniLeft) dp(MARGIN) else 0, dp(6))
     }
 
-    private fun showMiniPlayer() {
+    fun showMiniPlayer() {
         arrangeMiniPlayer()
         showHint()
         val state = Player.state
@@ -521,6 +523,8 @@ class MainActivity : Activity(), Player.Listener {
         miniCover.invalidateOutline()
         miniTitle.show(item.title)
         miniArtist.show(item.artist)
+        // There is only room for what matters most
+        miniFormat.show(if (Settings.showFormat) item.format.take(2) else emptyList())
         val playing = state.playback == Playback.PLAYING
         miniButton.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
         miniButton.contentDescription = getString(if (playing) R.string.pause else R.string.play)
@@ -679,6 +683,7 @@ class MainActivity : Activity(), Player.Listener {
         miniCover = CoverView(c)
         miniTitle = label(15f).marquee()
         miniArtist = label(13f, R.color.text_dim).marquee()
+        miniFormat = BadgesView(c, 10f, R.color.background)
         miniButton = iconButton(R.drawable.ic_play, R.string.play) { Player.run { it.playPause() } }
         hint = row {
             setPadding(c.dp(MARGIN), c.dp(8), c.dp(4), c.dp(8))
@@ -716,7 +721,10 @@ class MainActivity : Activity(), Player.Listener {
             put(column {
                 setPadding(c.dp(12), 0, c.dp(4), 0)
                 put(miniTitle, FILL)
-                put(miniArtist, FILL)
+                put(row {
+                    put(miniArtist, 0, WRAP, 1f)
+                    put(miniFormat).setPadding(c.dp(8), 0, 0, 0)
+                }, FILL)
             }, 0, WRAP, 1f)
             put(iconButton(R.drawable.ic_previous, R.string.previous) { Player.run { it.previous() } }, 48, 48)
             put(miniButton, 48, 48)

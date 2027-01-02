@@ -209,6 +209,11 @@ object Settings {
         get() = prefs.getBoolean("show_volume", true)
         set(value) = prefs.edit().putBoolean("show_volume", value).apply()
 
+    /** Badges with the codec, sample rate and so on of what is playing. */
+    var showFormat: Boolean
+        get() = prefs.getBoolean("show_format", false)
+        set(value) = prefs.edit().putBoolean("show_format", value).apply()
+
     /** Whether tracks in playlists have their position in front of the title. */
     var playlistNumbers: Boolean
         get() = prefs.getBoolean("playlist_numbers", false)

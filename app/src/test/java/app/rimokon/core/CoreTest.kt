@@ -684,7 +684,7 @@ class CoreTest {
         assertEquals("p1", u.playlists!!.single().id)
         assertEquals(2, u.queue!!.single().itemIndex)
         assertEquals(
-            "GET /api/query?player=true&trcolumns=%title%,%artist%,%album%,%date%&playlists=true&playQueue=true&qcolumns=%title%,%artist%",
+            "GET /api/query?player=true&trcolumns=%title%,%artist%,%album%,%date%,%codec%,%bitrate%,%samplerate%,%__bitspersample%&playlists=true&playQueue=true&qcolumns=%title%,%artist%",
             requests.single()
         )
     }
@@ -800,5 +800,22 @@ class CoreTest {
         assertEquals("JPY", Donation.currency(java.util.Locale.JAPAN))
         assertEquals("EUR", Donation.currency(java.util.Locale("pt", "BR")))
         assertEquals("EUR", Donation.currency(java.util.Locale.ENGLISH))
+    }
+
+    @Test fun describesFormats() {
+        fun item(vararg format: String) = ActiveItem("", 0, 0, 0.0, 0.0, listOf("a", "b", "c", "2020") + format)
+        assertEquals(listOf("FLAC", "44.1 kHz", "16 bit"), item("FLAC", "912", "44100", "16").format)
+        assertEquals(listOf("MP3", "320 kbps", "48 kHz"), item("MP3", "320", "48000", "?").format)
+        assertEquals(listOf("DSD64", "2.8 MHz", "1 bit"), item("DSD64", "5645", "2822400", "1").format)
+        assertEquals(emptyList<String>(), item("?", "?", "?", "?").format)
+        assertEquals(emptyList<String>(), item().format)
+        // Changes all the time with a variable bitrate, and is still the same track
+        assertEquals(item("MP3", "245", "44100", "?").key, item("MP3", "190", "44100", "?").key)
+    }
+
+    @Test fun searchesAllTags() {
+        reply("GET /api/library/tracks", """{"tracks":{"offset":0,"totalCount":0,"items":[]}}""")
+        client().libraryTracks(LibraryFilter(search = "%date% GREATER 2020"), 0, 10)
+        assertTrue(requests.last(), requests.last().startsWith("GET /api/library/tracks?search=%date% GREATER 2020&"))
     }
 }
